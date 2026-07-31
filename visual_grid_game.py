@@ -232,13 +232,38 @@ class SimpleReflexAgent:
 class ModelBasedAgent:
 
     def __init__(self):
+        self.last_action = None
+        self.last_percept = None
         self.visited_cells = set()
 
-    
+    def sense_and_act(self, percept: dict) -> str:
+        if percept == self.last_percept:
+            if self.last_action is not None:
+                self.tried_actions.add(self.last_action)
+        else:
+            self.tried_actions = set()
+
+        if percept['food_here']:
+            action = 'Up'
+        elif percept['wall_ahead']:
+            if 'Left' not in self.tried_actions:
+                action = 'Left'
+            elif 'Right' not in self.tried_actions:
+                action = 'Right'
+            elif 'Down' not in self.tried_actions:
+                action = 'Down'
+            else:
+                action = 'Up'
+        else:
+            action = 'Up'
+
+        self.last_action = action
+        self.last_percept = percept
+        return action
 
 
 if __name__ == "__main__":
     root = tk.Tk()
     # Try a larger grid size like 12x12 with 15 food and 3 opponents!
-    app = GridGameGUI(root, width=12, height=12, num_food=15, num_opponents=0)
+    app = GridGameGUI(root, width=12, height=12, num_food=15, num_opponents=2)
     root.mainloop()
