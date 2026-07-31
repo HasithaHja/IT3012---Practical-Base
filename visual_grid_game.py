@@ -10,6 +10,7 @@ class VisualGridHuntGame:
         self.width = width
         self.height = height
         self.agent_pos = [0, 0]  # Starting position (x, y)
+        self.facing = 'Up'       # Direction the agent is currently facing
 
         if custom_walls is not None:
             self.walls = set(custom_walls)
@@ -54,19 +55,31 @@ class VisualGridHuntGame:
         self.collision = False
 
     def get_percept(self) -> dict:
+        ax, ay = self.agent_pos
+        if self.facing == 'Up':
+            ahead = (ax, ay + 1)
+        elif self.facing == 'Down':
+            ahead = (ax, ay - 1)
+        elif self.facing == 'Left':
+            ahead = (ax - 1, ay)
+        else:  # 'Right'
+            ahead = (ax + 1, ay)
+
         return {
-            'agent_pos': list(self.agent_pos),
-            'opponent_positions': [list(op) for op in self.opponents],
-            'smells_food': tuple(self.agent_pos) in self.food_positions,
-            'hit_wall': tuple(self.agent_pos) in self.walls,
+            'wall_ahead': ahead in self.walls,
+            'food_here': tuple(self.agent_pos) in self.food_positions,
+            'food_ahead': ahead in self.food_positions,
+            'toxin_here': tuple(self.agent_pos) in self.toxic_traps,
+            'toxin_ahead': ahead in self.toxic_traps,
             'collision': self.collision,
             'score': self.score,
-            'remaining_food': len(self.food_positions),
-            'smells_toxin': tuple(self.agent_pos) in self.toxic_traps
+            'remaining_food': len(self.food_positions)
         }
 
     def execute_action(self, action: str):
         self.steps += 1
+        if action in ('Up', 'Down', 'Left', 'Right'):
+            self.facing = action
         new_pos = list(self.agent_pos)
 
         if action == 'Up':
@@ -202,6 +215,26 @@ class GridGameGUI:
                 self.btn.config(state="normal")
 
         step()
+
+class SimpleReflexAgent:
+
+    def sense_and_act(self, percept: dict) -> str:
+        if percept['food_here']:
+            action = 'Up'
+        elif percept['wall_ahead']:
+            # return random.choice(['Left', 'Right'])
+            action = 'Left'
+        else:
+            action = 'Up'
+
+        return action
+
+class ModelBasedAgent:
+
+    def __init__(self):
+        self.visited_cells = set()
+
+    
 
 
 if __name__ == "__main__":
